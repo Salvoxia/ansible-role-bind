@@ -42,6 +42,7 @@ jobs:
           - debian13
           - ubuntu2204
           - ubuntu2404
+          - ubuntu2604
           - rockylinux8
           - rockylinux9
           - rockylinux10
