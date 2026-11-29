@@ -78,7 +78,7 @@ jobs:
         if: contains(fromJSON(env.LEGACY_DISTROS), matrix.distro)
 
       - name: Install test dependencies.
-        run: pip3 install ansible molecule molecule-plugins[docker] yamllint ansible-lint docker netaddr dnspython ansible-compat>=25.1.4
+        run: pip3 install -r molecule/requirements.txt
         if: ${{ !contains(fromJSON(env.LEGACY_DISTROS), matrix.distro) }}
 
       - name: Show test versions
