@@ -23,14 +23,30 @@ Refer to the [change log](CHANGELOG.md) for all changes and their author informa
 
 ## Supported platforms
 
-This role can be used on several platforms, see [meta/main.yml](meta/main.yml) for an updated list. We strive to set up automated tests for each supported platform (see [.ci.yml](.github/workflows/ci.yml)), but this is not always possible.
+The following platforms are supported and tested automatically on every commit (see [ci.yml](.github/workflows/ci.yml)); [meta/main.yml](meta/main.yml) lists the same platforms.
 
-A few remarks on supported roles that are not included in automated tests
+| Distribution             | Versions             |
+|--------------------------|----------------------|
+| Debian                   | 10, 11, 12, 13       |
+| Ubuntu                   | 22.04, 24.04, 26.04  |
+| Rocky Linux              | 8, 9, 10             |
+| CentOS                   | 8                    |
+| Fedora                   | 43, 44               |
 
-- **Arch Linux** and **FreeBSD** should work, but at this time, it's not possible to test the role on these distros, since no suitable Docker images are available.
-- **CentOS 6** should work, but idempotence tests fail even if BIND is installed successfully and acceptance tests succeed.
+The role also contains variables for Alpine, Arch Linux and FreeBSD, but these platforms are not tested and therefore not officially supported.
 
 ## Requirements
+
+The role is tested with the following Ansible versions on the management node:
+
+| ansible-core               | Python (management node) | Tested platforms                    |
+|----------------------------|--------------------------|-------------------------------------|
+| 2.16                       | 3.11                     | CentOS 8, Rocky Linux 8, Debian 10  |
+| 2.22                       | 3.14                     | all other supported platforms       |
+
+The exact versions used in CI are pinned in [molecule/requirements-legacy.txt](molecule/requirements-legacy.txt) and [molecule/requirements.txt](molecule/requirements.txt).
+
+ansible-core 2.17 and newer no longer support Python 3.6 on managed nodes, which is the system Python of CentOS 8 and Rocky Linux 8. Use ansible-core 2.16 to manage these distributions.
 
 The packages `python-netaddr` (required for the [`ansible.utils.ipaddr`](https://docs.ansible.com/ansible/latest/user_guide/playbooks_filters_ipaddr.html) filter) and `dnspython` should be installed on the management node.  
 The following Ansible collections are required:
@@ -449,14 +465,14 @@ Steps to install the tools manually:
 
 1. Docker should be installed on your machine
 2. As recommended by Molecule, create a python virtual environment
-3. Install the software tools `python3 -m pip install molecule molecule-docker docker netaddr dnspython yamllint ansible-lint`
+3. Install the software tools `python3 -m pip install -r molecule/requirements.txt` (for CentOS 8, Rocky Linux 8 or Debian 10, use Python 3.11 and `molecule/requirements-legacy.txt` instead, see [Requirements](#requirements))
 4. Navigate to the root of the role directory and run `molecule test`
 
 Molecule automatically deletes the containers after a test. If you would like to check out the containers yourself, run `molecule converge` followed by `molecule login --host HOSTNAME`.
 
 The Docker containers are based on images created by [Jeff Geerling](https://hub.docker.com/u/geerlingguy), specifically for Ansible testing (look for images named `geerlingguy/docker-DISTRO-ansible`). You can use any of his images, but only the distributions mentioned in [meta/main.yml](meta/main.yml) are supported.
 
-The default config will start three Centos 8 containers (the primary supported platform at this time). Choose another distro by setting the `MOLECULE_DISTRO` variable with the command, e.g.:
+The default config will start Debian 13 containers. Choose another distro by setting the `MOLECULE_DISTRO` variable to one of the distros in the CI test matrix (e.g. `debian12`, `ubuntu2404`, `rockylinux9`, `fedora44`) with the command, e.g.:
 
 ``` bash
 MOLECULE_DISTRO=debian12 molecule test
