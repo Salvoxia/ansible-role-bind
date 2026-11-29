@@ -42,35 +42,44 @@ jobs:
           - debian13
           - ubuntu2204
           - ubuntu2404
+          - rockylinux8
+          - rockylinux9
+          - rockylinux10
+          - fedora43
+          - fedora44
+    env:
+      # Distros whose Python is too old for current ansible-core; they are
+      # tested with Python 3.11 and molecule/requirements-legacy.txt
+      LEGACY_DISTROS: '["centos8", "debian10", "rockylinux8"]'
 
     steps:
       - name: Check out the codebase.
         uses: actions/checkout@v4
 
-      - name: Set up Python 3 (CentOS 8, Debian 10).
+      - name: Set up Python 3 (legacy distros).
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-        if: matrix.distro == 'centos8' || matrix.distro == 'debian10'
+        if: contains(fromJSON(env.LEGACY_DISTROS), matrix.distro)
 
       - name: Set up Python 3
         uses: actions/setup-python@v5
         with:
           python-version: '3.14'
-        if: matrix.distro != 'centos8' && matrix.distro != 'debian10'
+        if: ${{ !contains(fromJSON(env.LEGACY_DISTROS), matrix.distro) }}
 
-      - name: Install test dependencies (CentOS 8, Debian 10).
+      - name: Install test dependencies (legacy distros).
         run: pip3 install -r molecule/requirements-legacy.txt
-        if: matrix.distro == 'centos8' || matrix.distro == 'debian10'
+        if: contains(fromJSON(env.LEGACY_DISTROS), matrix.distro)
 
       # community.general version >= 9.5.0 is required for the 'dig' lookup filter to support the 'port' parameter
-      - name: Install ansible dependencies (CentOS 8, Debian 10).
+      - name: Install ansible dependencies (legacy distros).
         run: ansible-galaxy collection install 'community.general:>=9.5.0,<=11' --force
-        if: matrix.distro == 'centos8' || matrix.distro == 'debian10'
+        if: contains(fromJSON(env.LEGACY_DISTROS), matrix.distro)
 
       - name: Install test dependencies.
         run: pip3 install -r molecule/requirements.txt
-        if: matrix.distro != 'centos8' && matrix.distro != 'debian10'
+        if: ${{ !contains(fromJSON(env.LEGACY_DISTROS), matrix.distro) }}
 
       - name: Run Molecule Primary/Secondary/Forwarder tests
         run: molecule test --all
