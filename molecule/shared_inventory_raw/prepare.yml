@@ -3,16 +3,22 @@
 # Remark that common variables are defined in `group_vars/all.yml`
 
 # The Alpine test image ships without Python, so Ansible can neither gather
-# facts nor run modules until it is installed. This is a no-op on all other
-# distros.
+# facts nor run modules until it is installed. Like a default Alpine
+# installation, it has no sudo either, so the tests use doas for `become` (see
+# ansible_become_method in group_vars/all.yml). doas denies everything without
+# a rule, even for root, so a rule for root is added. This is a no-op on all
+# other distros.
 - name: "Alpine: Bootstrap Python"
   hosts: all
   gather_facts: false
   tasks:
-    - name: "Alpine: Install Python"
+    - name: "Alpine: Install Python and doas"
       ansible.builtin.raw: >-
-        if [ -f /etc/alpine-release ] && ! command -v python3 >/dev/null; then
-        apk add --no-cache python3 && echo BOOTSTRAPPED; fi
+        if [ -f /etc/alpine-release ] && ! { command -v python3 && command -v doas; } >/dev/null; then
+        apk add --no-cache python3 doas &&
+        echo 'permit nopass root as root' > /etc/doas.d/molecule.conf &&
+        chmod 0400 /etc/doas.d/molecule.conf &&
+        echo BOOTSTRAPPED; fi
       register: alpine_bootstrap
       changed_when: "'BOOTSTRAPPED' in alpine_bootstrap.stdout"
 

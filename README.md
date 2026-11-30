@@ -49,6 +49,14 @@ The exact versions used in CI are pinned in [molecule/requirements-legacy.txt](m
 
 ansible-core 2.17 and newer no longer support Python 3.6 on managed nodes, which is the system Python of CentOS 8 and Rocky Linux 8. Use ansible-core 2.16 to manage these distributions.
 
+### Alpine Specifics
+On **Alpine**, a default installation includes neither Python nor `sudo`. Python (`apk add python3`) is required on the managed node, as for any Ansible-managed host. The role uses `become` for its tasks, which uses `sudo` by default. If `sudo` is not installed, either connect as root, or set `ansible_become_method: doas` (or `su`) for your Alpine hosts in the inventory. Note that `doas` denies everything that is not permitted by a rule in `/etc/doas.conf` or `/etc/doas.d/*.conf`, even for root. Add a rule for the user Ansible connects as (replace `ansible` below with that user):
+
+- `permit ansible as root` (recommended): requires the user's password, which you provide with `--ask-become-pass` or a vaulted `ansible_become_password`. Someone who only obtains the SSH key cannot become root.
+- `permit nopass ansible as root`: no password needed, which is convenient for unattended runs, but anyone with access to that account gets full root access. This is the same trade-off as the common `NOPASSWD: ALL` sudo setup.
+
+Restricting the rule to specific commands is not practical, since Ansible runs its modules through the Python interpreter, and running Python as root amounts to full root access anyway.
+
 The packages `python-netaddr` (required for the [`ansible.utils.ipaddr`](https://docs.ansible.com/ansible/latest/user_guide/playbooks_filters_ipaddr.html) filter) and `dnspython` should be installed on the management node.  
 The following Ansible collections are required:
   - [`ansible.utils`](https://docs.ansible.com/ansible/latest/collections/ansible/utils/index.html)
