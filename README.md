@@ -32,8 +32,9 @@ The following platforms are supported and tested automatically on every commit (
 | Rocky Linux              | 8, 9, 10             |
 | CentOS                   | 8                    |
 | Fedora                   | 43, 44               |
+| Alpine                   | 3.24                 |
 
-The role also contains variables for Alpine, Arch Linux and FreeBSD, but these platforms are not tested and therefore not officially supported.
+The role also contains variables for Arch Linux and FreeBSD, but these platforms are not tested and therefore not officially supported.
 
 ## Requirements
 
@@ -482,6 +483,12 @@ or
 
 ``` bash
 MOLECULE_DISTRO=debian12 molecule converge
+```
+
+Alpine is tested with an image by [Robert de Bock](https://hub.docker.com/r/robertdebock/alpine), which includes OpenRC. The image name is then set with `MOLECULE_IMAGE_PREFIX` and `MOLECULE_IMAGE_SUFFIX` (see the CI matrix in [ci.yml](.github/workflows/ci.yml) for the pinned image digest), e.g.:
+
+``` bash
+MOLECULE_IMAGE_PREFIX=robertdebock/ MOLECULE_DISTRO=alpine MOLECULE_IMAGE_SUFFIX=:latest molecule test
 ```
 
 You can run the acceptance tests on all servers with `molecule verify`.

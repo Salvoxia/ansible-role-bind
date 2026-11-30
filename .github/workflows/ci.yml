@@ -48,6 +48,15 @@ jobs:
           - rockylinux10
           - fedora43
           - fedora44
+        include:
+          # Distros without a geerlingguy/docker-<distro>-ansible image. molecule.yml
+          # builds the image name from MOLECULE_IMAGE_PREFIX, MOLECULE_DISTRO and
+          # MOLECULE_IMAGE_SUFFIX.
+          # robertdebock/alpine is only published as 'latest', so the Alpine 3.24.4
+          # build (2026-11-18) is pinned by digest for reproducible tests.
+          - distro: alpine
+            image_prefix: 'robertdebock/'
+            image_suffix: '@sha256:8cf9898774b74f1e0a90e38f1775d2e9346293700c9dce327ece25d58e5097ba'
     env:
       # Distros whose Python is too old for current ansible-core; they are
       # tested with Python 3.11 and molecule/requirements-legacy.txt
@@ -96,6 +105,8 @@ jobs:
           PY_COLORS: '1'
           ANSIBLE_FORCE_COLOR: '1'
           MOLECULE_DISTRO: ${{ matrix.distro }}
+          MOLECULE_IMAGE_PREFIX: ${{ matrix.image_prefix }}
+          MOLECULE_IMAGE_SUFFIX: ${{ matrix.image_suffix }}
         if: vars.MOLECULE_DEBUG != 'true'
 
       - name: Run Molecule Tests with verbose logging
@@ -104,4 +115,6 @@ jobs:
           PY_COLORS: '1'
           ANSIBLE_FORCE_COLOR: '1'
           MOLECULE_DISTRO: ${{ matrix.distro }}
+          MOLECULE_IMAGE_PREFIX: ${{ matrix.image_prefix }}
+          MOLECULE_IMAGE_SUFFIX: ${{ matrix.image_suffix }}
         if: vars.MOLECULE_DEBUG == 'true'

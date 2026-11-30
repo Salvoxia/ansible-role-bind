@@ -18,10 +18,15 @@ bind_conf_dir: /etc/bind
 auth_file: auth_transfer.conf
 bind_auth_file: "{{ bind_conf_dir }}/{{ auth_file }}"
 
+# tsig key file
+tsig_file: "tsig_keys.conf"
+bind_tsig_file: "{{ bind_conf_dir }}/{{ tsig_file }}"
+
 bind_owner: named
 bind_group: named
 
-bind_bindkeys_file: "/etc/named/managed-keys.bind"
+# Alpine ships BIND 9.20, which no longer needs a separate bindkeys file
+bind_bindkeys_file: ""
 bind_pid_file: "/run/named/named.pid"
 bind_session_keyfile: "/run/named/session.key"
 
