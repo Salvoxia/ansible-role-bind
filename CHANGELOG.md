@@ -6,6 +6,13 @@ This file adheres to the guidelines of [http://keepachangelog.com/](http://keepa
 
 Since this is a for of the [original role](https://github.com/bertvv/ansible-role-bind), the versioning scheme has been reset to `1.0.0`. 
 
+## 1.5.0 - 2026-12-01
+
+This is a maintenance release adding support for Ubuntu 26.04, restoring proper support for Alpine and adding automated tests for all supported platforms.
+
+ - [(GH-24)](https://github.com/Salvoxia/ansible-role-bind/pull/24) fix: Molecule Tests (also added support for Ubuntu 26.04)
+ - [(GH-25)](https://github.com/Salvoxia/ansible-role-bind/pull/25) test: Cover a wider range of distros (added  Rocky Linux 8 - 10, Fedora 43 - 44, Alpine 23.4)
+
 ## 1.4.0 - 2026-01-19
 
 ### Added
