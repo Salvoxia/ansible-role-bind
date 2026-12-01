@@ -1,7 +1,7 @@
-molecule==26.8.0
-molecule-plugins[docker]==26.7.15
-ansible-core==2.21.4
-ansible
+molecule==26.11.1
+molecule-plugins[docker]==26.11.0
+ansible-core==2.22.0
+ansible==15.0.0
 yamllint
 ansible-lint
 docker

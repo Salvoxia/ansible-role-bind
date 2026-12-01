@@ -7,8 +7,9 @@ galaxy_info:
     (primary and/or secondary).
   license: BSD
   issue_tracker_url: https://github.com/salvoxia/ansible-role-bind/issues
-  min_ansible_version: "2.9"
+  min_ansible_version: "2.16"
   platforms:
+    # Galaxy only accepts 'all' for Alpine; tested on Alpine 3.24
     - name: Alpine
       versions:
         - all
@@ -17,14 +18,21 @@ galaxy_info:
         - buster
         - bullseye
         - bookworm
+        - trixie
     - name: Ubuntu
       versions:
         - jammy
+        - noble
+        - resolute
     - name: EL
       versions:
-        - "6"
-        - "7"
         - "8"
+        - "9"
+        - "10"
+    - name: Fedora
+      versions:
+        - "43"
+        - "44"
   galaxy_tags:
     - dns
     - networking

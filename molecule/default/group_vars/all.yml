@@ -1,4 +1,9 @@
 ---
+
+# Alpine has no sudo by default, so it is tested with doas, as recommended in
+# the README. ansible_facts is undefined before facts are gathered, but no
+# task uses become until then.
+ansible_become_method: "{{ 'doas' if (ansible_facts['distribution'] | default('')) == 'Alpine' else 'sudo' }}"
 bind_statistics_channels: true
 bind_dnssec_validation: false
 bind_statistics_allow:

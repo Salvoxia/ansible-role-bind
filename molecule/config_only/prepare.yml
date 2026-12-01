@@ -2,6 +2,26 @@
 
 # Remark that common variables are defined in `group_vars/all.yml`
 
+# The Alpine test image ships without Python, so Ansible can neither gather
+# facts nor run modules until it is installed. Like a default Alpine
+# installation, it has no sudo either, so the tests use doas for `become` (see
+# ansible_become_method in group_vars/all.yml). doas denies everything without
+# a rule, even for root, so a rule for root is added. This is a no-op on all
+# other distros.
+- name: "Alpine: Bootstrap Python"
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: "Alpine: Install Python and doas"
+      ansible.builtin.raw: >-
+        if [ -f /etc/alpine-release ] && ! { command -v python3 && command -v doas; } >/dev/null; then
+        apk add --no-cache python3 doas &&
+        echo 'permit nopass root as root' > /etc/doas.d/molecule.conf &&
+        chmod 0400 /etc/doas.d/molecule.conf &&
+        echo BOOTSTRAPPED; fi
+      register: alpine_bootstrap
+      changed_when: "'BOOTSTRAPPED' in alpine_bootstrap.stdout"
+
 - name: Primary/Secondary with Shared Inventory
   hosts: all
   pre_tasks:
@@ -13,6 +33,18 @@
       when:
         - ansible_distribution == 'Debian'
         - ansible_distribution_major_version | int <= 11
+
+    # The Fedora test images lack iproute, without which Ansible gathers no
+    # network facts (e.g. ansible_all_ipv4_addresses) that the role relies on.
+    - name: "Fedora: Install iproute"
+      ansible.builtin.package:
+        name: iproute
+        state: present
+      when: ansible_distribution == 'Fedora'
+
+    - name: "Fedora: Re-gather facts to include network facts"
+      ansible.builtin.setup:
+      when: ansible_distribution == 'Fedora'
 
   roles:
     - role: "salvoxia.bind"
