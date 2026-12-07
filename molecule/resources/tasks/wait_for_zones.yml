@@ -1,8 +1,11 @@
 ---
-# Waits until the BIND instance on the current host serves every zone in
-# `bind_zones`. Secondaries are converged in parallel with their primary, so an
-# initial zone transfer may fail and only succeed on BIND's next retry. Running
-# the verify assertions before that would make the tests flaky.
+# Waits until the BIND instance on the current host serves every zone defined
+# by `bind_zones`: each forward zone and the IPv4/IPv6 reverse zones the role
+# creates for its `networks` and `ipv6_networks` (see templates/etc_named.conf.j2).
+# Secondaries are converged in parallel with their primary, and each zone is
+# transferred independently, so an initial zone transfer may fail and only
+# succeed on BIND's next retry. Running the verify assertions before that
+# would make the tests flaky.
 #
 # The `dig` lookup cannot be used with `until`, since lookups are not
 # re-evaluated on retries. The query is therefore run as a command on the
@@ -16,20 +19,43 @@
       - "{{ ansible_playbook_python }}"
       - "-c"
       - |
-        import sys
-        import dns.flags, dns.message, dns.query, dns.rcode
-        ip, port, zone, need_aa = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4] == "True"
-        response = dns.query.udp(dns.message.make_query(zone, "SOA"), ip, port=port, timeout=3)
-        # With recursion enabled, a host not (yet) serving the zone could still
+        import ipaddress, json, sys
+        import dns.exception, dns.flags, dns.message, dns.query, dns.rcode
+        ip, port, zone = sys.argv[1], int(sys.argv[2]), json.loads(sys.argv[3])
+
+        # Zone names as created by templates/etc_named.conf.j2
+        names = []
+        if zone.get("create_forward_zones", True):
+            names.append(zone["name"])
+        if zone.get("create_reverse_zones", True):
+            for network in zone.get("networks", []):
+                names.append(".".join(reversed(network.split("."))) + ".in-addr.arpa")
+            for network in zone.get("ipv6_networks", []):
+                net = ipaddress.ip_network(network, strict=False)
+                nibbles = net.network_address.reverse_pointer.split(".")[:-2]
+                names.append(".".join(nibbles[-(net.prefixlen // 4):] + ["ip6", "arpa"]))
+
+        # With recursion enabled, a host not (yet) serving a zone could still
         # answer via recursion, so require an authoritative answer unless the
         # zone is a forward zone.
-        ok = (response.rcode() == dns.rcode.NOERROR and len(response.answer) > 0
-              and (not need_aa or bool(response.flags & dns.flags.AA)))
-        sys.exit(0 if ok else 1)
+        is_forward = zone.get("type") == "forward" or ("type" not in zone and "forwarders" in zone)
+        missing = []
+        for name in names:
+            try:
+                response = dns.query.udp(dns.message.make_query(name, "SOA"), ip, port=port, timeout=3)
+                ok = (response.rcode() == dns.rcode.NOERROR and len(response.answer) > 0
+                      and (is_forward or bool(response.flags & dns.flags.AA)))
+            except dns.exception.DNSException:
+                ok = False
+            if not ok:
+                missing.append(name)
+        print("served: " + ", ".join(n for n in names if n not in missing))
+        if missing:
+            print("not served yet: " + ", ".join(missing))
+        sys.exit(1 if missing else 0)
       - "{{ ansible_facts['default_ipv4']['address'] }}"
       - "{{ dns_port | default(53) }}"
-      - "{{ item.name }}"
-      - "{{ item.forwarders is not defined }}"
+      - "{{ item | to_json }}"
   delegate_to: localhost
   loop: "{{ bind_zones }}"
   loop_control:
